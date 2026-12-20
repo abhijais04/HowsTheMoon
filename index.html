@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moon over Bangalore</title>
+<style>
+:root{--bg:#0b1020;--card:#141b34;--tx:#e6e9f5;--mut:#8f98b8;--acc:#ffd36a;--ok:#4be0a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid #222a4a}h1{margin:0;font-size:18px}
+.sub{color:var(--mut);font-size:12px}
+main{display:grid;grid-template-columns:minmax(320px,540px) 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:10px;padding:14px}
+label{display:block;margin:8px 0 3px;color:var(--mut);font-size:12px}
+input,select,button{background:#0e1429;color:var(--tx);border:1px solid #2a3560;border-radius:6px;padding:6px 8px;font:inherit}
+input[type=range]{width:100%;padding:0}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+canvas{width:100%;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:5px 6px;border-bottom:1px solid #222a4a;text-align:left}
+th{color:var(--mut);font-weight:500}
+tr.sel{background:#1d2850;cursor:pointer}tr{cursor:pointer}
+.big{font-size:22px;color:var(--acc)}.yes{color:var(--ok)}
+.toprow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media(max-width:640px){.toprow{grid-template-columns:1fr}.toprow>.card:last-child{order:-1;position:sticky;top:0;z-index:5}}
+</style></head><body>
+<header><h1>Moon over Bangalore</h1>
+<div class="sub">12.9716°N, 77.5946°E · times in IST · computed in your browser, no network</div></header>
+<main>
+<div class="toprow">
+<div class="card"><b>View from my balcony</b> <span id="tabs2" class="row" style="display:inline-flex;margin-left:8px"></span>
+ <canvas id="bview" width="1100" height="440"></canvas>
+ <div class="sub" id="bnote"></div></div>
+<div class="card" style="align-self:start">
+  <div class="row">
+   <div><label>Date</label><input type="date" id="date"></div>
+   <div><button id="prev">◀ Day</button> <button id="today">Today</button> <button id="next">Day ▶</button></div>
+  </div>
+  <label>Time: <b id="tlabel"></b></label>
+  <div class="row"><input type="range" id="time" min="0" max="1439" step="5" style="flex:1"><button id="play">▶ Play</button></div>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:10px"><canvas id="disc" width="64" height="64" style="width:64px;flex:none"></canvas><div id="now"></div></div>
+ </div>
+</div>
+<div>
+ <div class="card"><canvas id="sky" width="520" height="520"></canvas>
+ <div class="row" style="margin-top:6px;justify-content:center"><label style="margin:0">Top of disc: <b id="rotl"></b></label>
+ <input type="range" id="rot" min="0" max="359" value="0" style="width:160px">
+ <button id="rface">Balcony up</button><button id="rnorth">North up</button></div>
+ <div class="sub" style="text-align:center">Drag the disc to turn it. Centre = straight up. Edge = horizon.</div></div>
+</div>
+<div>
+  <div class="card" style="margin-top:12px">
+  <b>My balconies</b> <span class="sub">(results combine all of them)</span>
+  <div id="tabs" class="row" style="margin:6px 0"></div>
+  <div class="row"><div><label>Name</label><input id="bname" style="width:130px"></div><button id="badd">+ Add balcony</button><button id="bdel">Remove this one</button></div>
+  <div class="row">
+   <div><label>Faces</label><select id="face"></select></div>
+   <div><label>Open width ±°</label><input type="number" id="hw" value="60" min="5" max="180" style="width:80px"></div>
+   <div><label>Blocked below alt °</label><input type="number" id="minalt" value="10" min="0" max="85" style="width:80px"></div>
+   <div><label>Blocked above alt °</label><input type="number" id="maxalt" value="90" min="5" max="90" style="width:80px"></div>
+   <div><label><input type="checkbox" id="nightonly" checked> night only</label></div>
+  </div>
+  <div class="sub">Green wedges on the sky plot = what each balcony sees (bright = selected one). Night = sun more than 6° below horizon.</div>
+  <div id="windows" style="margin-top:10px"></div>
+ </div>
+</div>
+<div class="card" style="grid-column:1/-1"><b>Find when I can see the moon</b>
+ <div class="sub">Uses the balcony setup above. Settings are saved in this browser.</div>
+ <div class="row">
+  <div><label>From date</label><input type="date" id="qstart"></div>
+  <div><label>Days ahead</label><input type="number" id="qdays" value="30" min="1" max="365" style="width:80px"></div>
+  <div><label>Time from</label><input type="time" id="qa" value="19:00"></div>
+  <div><label>Time to</label><input type="time" id="qb" value="23:00"></div>
+  <div><button id="qgo">Find moon</button></div>
+ </div>
+ <div class="sub">If "to" is earlier than "from" (e.g. 22:00 to 02:00), both the late evening and the early morning of each date are checked.</div>
+ <div id="qsum" style="margin:8px 0"></div><table id="qtbl"></table></div>
+<div class="card" style="grid-column:1/-1"><b>Moon height through the day</b><canvas id="chart" width="1100" height="200"></canvas></div>
+<div class="card" style="grid-column:1/-1"><b>Next 30 days: when you can see it from your balcony</b> <span class="sub">(click a row)</span>
+ <table id="tbl"></table></div>
+</main>
+<script>
+const rad=Math.PI/180,deg=180/Math.PI,dayMs=864e5,J1970=2440588,J2000=2451545;
+const LAT=12.9716,LNG=77.5946,IST=5.5*3600e3,e=rad*23.4397;
+const toDays=d=>d.valueOf()/dayMs-0.5+J1970-J2000;
+const ra=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l));
+const dec=(l,b)=>Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l));
+const sidereal=(d,lw)=>rad*(280.16+360.9856235*d)-lw;
+function refr(h){if(h<0)h=0;return 0.0002967/Math.tan(h+0.00312536/(h+0.08901179))}
+function sunC(d){const M=rad*(357.5291+0.98560028*d);
+ const C=rad*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M));
+ const L=M+C+rad*102.9372+Math.PI;return{dec:dec(L,0),ra:ra(L,0)}}
+function moonC(d){const L=rad*(218.316+13.176396*d),M=rad*(134.963+13.064993*d),F=rad*(93.272+13.22935*d);
+ const l=L+rad*6.289*Math.sin(M),b=rad*5.128*Math.sin(F);
+ return{ra:ra(l,b),dec:dec(l,b),dist:385001-20905*Math.cos(M)}}
+function pos(c,date,refract){const lw=rad*-LNG,phi=rad*LAT,H=sidereal(toDays(date),lw)-c.ra;
+ let h=Math.asin(Math.sin(phi)*Math.sin(c.dec)+Math.cos(phi)*Math.cos(c.dec)*Math.cos(H));
+ if(refract)h+=refr(h);
+ const a=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(c.dec)*Math.cos(phi));
+ return{alt:h*deg,az:((a*deg+180)%360+360)%360}}
+const moonPos=t=>pos(moonC(toDays(t)),t,true);
+const sunPos=t=>pos(sunC(toDays(t)),t,true);
+function phase(t){const d=toDays(t),s=sunC(d),m=moonC(d),sd=149598000;
+ const phi=Math.acos(Math.sin(s.dec)*Math.sin(m.dec)+Math.cos(s.dec)*Math.cos(m.dec)*Math.cos(s.ra-m.ra));
+ const inc=Math.atan2(sd*Math.sin(phi),m.dist-sd*Math.cos(phi));
+ const ang=Math.atan2(Math.cos(s.dec)*Math.sin(s.ra-m.ra),Math.sin(s.dec)*Math.cos(m.dec)-Math.cos(s.dec)*Math.sin(m.dec)*Math.cos(s.ra-m.ra));
+ return{frac:(1+Math.cos(inc))/2,ph:0.5+0.5*inc*(ang<0?-1:1)/Math.PI}}
+function phaseName(p){const n=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+ const em=["🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘"];const i=Math.round(p*8)%8;return em[i]+" "+n[i]}
+
+// ---- UI state
+const $=id=>document.getElementById(id);
+const dirs=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+dirs.forEach((n,i)=>{const o=document.createElement("option");o.value=i*22.5;o.textContent=n+" ("+i*22.5+"°)";$("face").appendChild(o)});
+$("face").value=90;
+const istNow=()=>new Date(Date.now()+IST);
+function pad(n){return String(n).padStart(2,"0")}
+function setToday(){const n=istNow();$("date").value=n.getUTCFullYear()+"-"+pad(n.getUTCMonth()+1)+"-"+pad(n.getUTCDate());
+ $("time").value=Math.floor((n.getUTCHours()*60+n.getUTCMinutes())/5)*5}
+const dayStart=ds=>new Date(ds+"T00:00:00+05:30");
+const fmt=ms=>{const m=Math.round(ms/60000);return pad(Math.floor(m/60)%24)+":"+pad(m%60)};
+const addDays=(ds,n)=>{const d=new Date(dayStart(ds).getTime()+n*dayMs+IST);return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())};
+let BAL=[{name:"Balcony 1",face:90,hw:60,minalt:10,maxalt:90}],SEL=0;
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const P=()=>{const b=BAL[SEL];b.face=+$("face").value;b.hw=+$("hw").value;b.minalt=+$("minalt").value;b.maxalt=+$("maxalt").value;return{...b,night:$("nightonly").checked}};
+const PU=()=>{P();return{night:$("nightonly").checked,list:BAL.map(b=>({...b}))}};
+function angDiff(a,b){return Math.abs(((a-b+540)%360)-180)}
+function visible(t,p){if(p.list)return p.list.some(b=>visible(t,{...b,night:p.night}));const m=moonPos(t);if(m.alt<p.minalt||m.alt>(p.maxalt??90))return false;
+ if(angDiff(m.az,p.face)>p.hw)return false;if(p.night&&sunPos(t).alt>-6)return false;return true}
+function samples(ds){const s=dayStart(ds).getTime(),out=[];
+ for(let i=0;i<=288;i++){const t=new Date(s+i*5*60000);out.push({i,min:i*5,t,m:moonPos(t),s:sunPos(t)})}return out}
+function windows(ds,p){const s=dayStart(ds).getTime(),w=[];let st=null;
+ for(let i=0;i<=288;i++){const v=visible(new Date(s+i*5*60000),p);
+  if(v&&st===null)st=i;if((!v||i===288)&&st!==null){w.push([st*5,(v?i:i-1)*5]);st=null}}return w}
+const wtxt=w=>w.length?w.map(x=>fmt(x[0]*60000)+"–"+fmt(x[1]*60000)).join(", "):"not visible";
+
+function drawMoon(g,x,y,r,frac,ph,dark){
+ dark=dark||"#2b3150";const right=ph<0.5;
+ g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();
+ g.fillStyle="#f4eed6";g.fillRect(x-r,y-r,2*r,2*r);
+ if(r>=9){[[-.3,-.25,.3],[.25,-.3,.22],[.1,.2,.32],[-.35,.25,.18],[.4,.15,.15]].forEach(m=>{
+  g.fillStyle="rgba(120,115,100,.35)";g.beginPath();g.arc(x+m[0]*r,y+m[1]*r,m[2]*r,0,7);g.fill()})}
+ g.fillStyle=dark;
+ g.save();g.beginPath();
+ if(right)g.arc(x,y,r+1,Math.PI/2,Math.PI*1.5);else g.arc(x,y,r+1,-Math.PI/2,Math.PI/2);
+ g.closePath();g.clip();
+ const rx=r*Math.abs(1-2*frac);
+ g.beginPath();g.rect(x-r-1,y-r-1,2*r+2,2*r+2);
+ if(frac>0.5&&rx>0.3)g.ellipse(x,y,rx,r,0,0,7);
+ g.fill("evenodd");g.restore();
+ if(frac<0.5&&rx>0.3){g.beginPath();g.ellipse(x,y,rx,r,0,0,7);g.fill()}
+ g.restore();
+}
+// ---- draw sky
+function drawSky(){
+ const c=$("sky"),g=c.getContext("2d"),W=c.width,cx=W/2,cy=W/2,R=W/2-34,p=P(),pu=PU();
+ g.clearRect(0,0,W,W);
+ const ROT=+$('rot').value,rr=alt=>R*(90-alt)/90, xy=(az,alt)=>[cx+rr(alt)*Math.sin((az-ROT)*rad),cy-rr(alt)*Math.cos((az-ROT)*rad)];
+ const grd=g.createRadialGradient(cx,cy,0,cx,cy,R);grd.addColorStop(0,"#0d1a3a");grd.addColorStop(1,"#1b2a55");
+ g.fillStyle=grd;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+ // balcony wedge
+ BAL.forEach((b,i)=>{const on=i===SEL;g.fillStyle=on?"rgba(75,224,160,.24)":"rgba(75,224,160,.09)";g.strokeStyle=on?"rgba(75,224,160,.9)":"rgba(75,224,160,.4)";g.beginPath();const a1=(b.face-ROT-b.hw-90)*rad,a2=(b.face-ROT+b.hw-90)*rad;
+ g.arc(cx,cy,rr(b.minalt),a1,a2);g.arc(cx,cy,rr(b.maxalt??90),a2,a1,true);g.closePath();g.fill();g.stroke()});
+ g.strokeStyle="#33407a";g.fillStyle="#8f98b8";g.font="11px system-ui";g.lineWidth=1;
+ [0,30,60].forEach(a=>{g.beginPath();g.arc(cx,cy,rr(a),0,7);g.stroke();if(a)g.fillText(a+"°",cx+3,cy-rr(a)+11)});
+ for(let a=0;a<360;a+=45){const [x,y]=xy(a,0);g.beginPath();g.moveTo(cx,cy);g.lineTo(x,y);g.stroke();
+  const [lx,ly]=[cx+(R+16)*Math.sin((a-ROT)*rad),cy-(R+16)*Math.cos((a-ROT)*rad)];
+  g.textAlign="center";g.textBaseline="middle";g.fillStyle="#e6e9f5";g.font="bold 13px system-ui";g.fillText(dirs[a/22.5],lx,ly)}
+ // path
+ const ds=$("date").value,sm=samples(ds);
+ let prev=null;g.lineWidth=3;
+ sm.forEach(o=>{const up=o.m.alt>0;
+  if(up&&prev&&prev.up){const [x0,y0]=xy(prev.o.m.az,prev.o.m.alt),[x1,y1]=xy(o.m.az,o.m.alt);
+   if(Math.abs(o.m.az-prev.o.m.az)<180){g.strokeStyle=visible(o.t,pu)?"#4be0a0":(o.s.alt<-6?"#ffd36a":"#8a7a4a");
+    g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}}
+  prev={o,up}});
+ // hour ticks
+ g.textAlign="center";g.font="10px system-ui";
+ sm.filter(o=>o.min%180===0&&o.m.alt>0).forEach(o=>{const [x,y]=xy(o.m.az,o.m.alt);
+  g.fillStyle="#fff";g.beginPath();g.arc(x,y,3,0,7);g.fill();g.fillStyle="#e6e9f5";g.fillText(fmt(o.min*60000),x,y-9)});
+ // current
+ const t=new Date(dayStart(ds).getTime()+(+$("time").value)*60000),m=moonPos(t);
+ if(m.alt>0){const [x,y]=xy(m.az,m.alt);const q=phase(t);g.shadowColor="#ffd36a";g.shadowBlur=14;
+  drawMoon(g,x,y,13,q.frac,q.ph);g.shadowBlur=0}
+ g.textAlign="left";g.fillStyle="#8f98b8";g.font="11px system-ui";
+ drawBalcony();
+ g.fillText("yellow = moon up at night · green = in balcony view · dim = daytime",10,W-8);
+}
+function mix(c1,c2,t){t=Math.max(0,Math.min(1,t));return c1.map((v,i)=>Math.round(v+(c2[i]-v)*t))}
+function skyCols(sa){ // sun altitude -> [top,horizon]
+ const night=[[4,7,20],[16,24,56]],twi=[[28,40,94],[226,128,84]],day=[[60,130,215],[185,222,250]];
+ let t,b;if(sa<=-12){t=night[0];b=night[1]}
+ else if(sa<=-2){const k=(sa+12)/10;t=mix(night[0],twi[0],k);b=mix(night[1],twi[1],k)}
+ else if(sa<8){const k=(sa+2)/10;t=mix(twi[0],day[0],k);b=mix(twi[1],day[1],k)}
+ else{t=day[0];b=day[1]}
+ return[t,b].map(c=>"rgb("+c.join(",")+")")}
+let STARS=null;function stars(){if(STARS)return STARS;let x=12345;const rnd=()=>(x=(x*1664525+1013904223)%4294967296)/4294967296;
+ STARS=Array.from({length:700},()=>({az:rnd()*360,alt:Math.asin(rnd())*deg,m:rnd()}));return STARS}
+function drawBalcony(){
+ const c=$("bview"),g=c.getContext("2d"),W=c.width,H=c.height,p=P();
+ const ds=$("date").value,tm=+$("time").value,t=new Date(dayStart(ds).getTime()+tm*60000);
+ const m=moonPos(t),sa=sunPos(t).alt,ph=phase(t);
+ const fov=Math.min(150,Math.max(40,2*p.hw*1.2)),ppd=W/fov,hy=H*0.82;
+ const X=az=>W/2+(((az-p.face+540)%360)-180)*ppd,Y=alt=>hy-alt*ppd;
+ const [top,hor]=skyCols(sa);
+ const gr=g.createLinearGradient(0,0,0,hy);gr.addColorStop(0,top);gr.addColorStop(1,hor);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ // stars
+ const sal=Math.max(0,Math.min(1,(-sa-4)/10));
+ if(sal>0){stars().forEach(s=>{const x=X(s.az),y=Y(s.alt);if(x<0||x>W||y<0||y>hy)return;
+  g.fillStyle=`rgba(255,255,255,${sal*(0.3+0.7*s.m)})`;g.fillRect(x,y,s.m>0.9?2:1,s.m>0.9?2:1)})}
+ // sun glow near horizon
+ if(sa>-8&&sa<12){const sp=sunPos(t),x=X(sp.az),y=Y(sp.alt),rg=g.createRadialGradient(x,y,0,x,y,260);
+  rg.addColorStop(0,"rgba(255,200,120,.55)");rg.addColorStop(1,"rgba(255,200,120,0)");g.fillStyle=rg;g.fillRect(0,0,W,hy)}
+ // path trail
+ g.fillStyle="rgba(255,240,190,.55)";
+ samples(ds).forEach(o=>{if(o.m.alt<0||o.min%10)return;const x=X(o.m.az),y=Y(o.m.alt);if(x>0&&x<W&&y>0&&y<hy)g.fillRect(x-1,y-1,3,3)});
+ // moon
+ const mx=X(m.az),my=Y(m.alt),R=Math.max(16,0.52*ppd*1.5),inView=m.alt>0&&mx>-R&&mx<W+R&&my>-R&&my<hy;
+ if(inView){const dayl=Math.max(0,Math.min(1,(sa+6)/12));
+  const hg=g.createRadialGradient(mx,my,R*0.8,mx,my,R*5);hg.addColorStop(0,`rgba(255,246,214,${(0.35-0.2*dayl)*ph.frac+0.05})`);hg.addColorStop(1,"rgba(255,246,214,0)");
+  g.fillStyle=hg;g.fillRect(mx-R*5,my-R*5,R*10,R*10);
+  g.globalAlpha=1-0.35*dayl;drawMoon(g,mx,my,R,ph.frac,ph.ph,dayl>0.5?"rgba(120,160,210,.9)":"rgba(10,14,32,.9)");g.globalAlpha=1}
+ // skyline at blocked altitude
+ g.fillStyle="#0b0e1a";g.beginPath();g.moveTo(0,H);
+ for(let x=0;x<=W;x+=8){const az=p.face+((x-W/2)/ppd),b=Math.floor(az/2.2),h=(Math.sin(b*12.9898)*43758.5453)%1,hh=Math.abs(h)*1.6;
+  const yy=Y(p.minalt+(hh>1.1?hh-1.1:0)*2);g.lineTo(x,yy);g.lineTo(x+8,yy)}
+ g.lineTo(W,H);g.closePath();g.fill();
+ g.fillStyle="rgba(255,210,120,.5)";for(let i=0;i<60;i++){const x=(i*173)%W,y=Y(p.minalt)+10+((i*97)%Math.max(10,hy-Y(p.minalt)-14));if(sa<0&&y<hy)g.fillRect(x,y,3,4)}
+ // balcony side walls at +-hw
+ const wl=X(p.face-p.hw),wr=X(p.face+p.hw);
+ const wall=(x0,x1)=>{g.fillStyle="#1a1d2b";g.fillRect(x0,0,x1-x0,H);
+  const sg=g.createLinearGradient(x0,0,x1,0);sg.addColorStop(0,"rgba(255,255,255,.07)");sg.addColorStop(1,"rgba(0,0,0,.3)");g.fillStyle=sg;g.fillRect(x0,0,x1-x0,H)};
+ if(wl>0)wall(0,wl);if(wr<W)wall(wr,W);
+ // ceiling overhang
+ const cy2=Math.max(16,Y(p.maxalt??90));g.fillStyle="#12141f";g.fillRect(0,0,W,cy2);g.fillStyle="rgba(0,0,0,.35)";g.fillRect(0,cy2,W,8);
+ // floor and railing
+ g.fillStyle="#222636";g.fillRect(0,H*0.93,W,H*0.07);
+ g.fillStyle="#2c3148";g.fillRect(0,H*0.84,W,10);
+ g.fillStyle="rgba(200,205,225,.45)";for(let x=6;x<W;x+=26)g.fillRect(x,H*0.84+10,4,H*0.93-H*0.84-10);
+ g.fillStyle="#3a4060";g.fillRect(0,H*0.93-6,W,6);
+ g.fillStyle="#fff";g.font="bold 13px system-ui";g.textAlign="center";
+ g.fillText(p.name+" · "+dirs[Math.round(p.face/22.5)%16]+" ("+p.face+"°)",W/2,H*0.84-8);
+ g.font="11px system-ui";g.textAlign="left";g.fillStyle="rgba(255,255,255,.8)";
+ g.fillText(fmt(tm*60000)+" IST",10,H-8);
+ const inWedge=angDiff(m.az,p.face)<=p.hw&&m.alt>=p.minalt&&m.alt<=(p.maxalt??90);
+ $("bnote").textContent=m.alt<=0?"Moon is below the horizon.":inWedge?"Moon is in your balcony view.":inView?"Moon is up but hidden behind your wall, skyline or ceiling.":"Moon is up, outside this frame.";
+ $("bnote").textContent+=" The view faces the balcony direction. Width = side walls, blocked below = skyline, blocked above = ceiling. Moon is drawn about 3x bigger than real, stars do not move.";
+}
+function drawChart(){
+ const c=$("chart"),g=c.getContext("2d"),W=c.width,H=c.height,L=36,B=22,p=PU();
+ g.clearRect(0,0,W,H);const sm=samples($("date").value);
+ const X=min=>L+(W-L-8)*min/1440,Y=a=>(H-B)-(H-B-8)*(a+10)/100;
+ sm.forEach((o,i)=>{if(i===288)return;g.fillStyle=o.s.alt<-6?"rgba(40,60,130,.55)":o.s.alt<0?"rgba(80,80,140,.4)":"rgba(255,220,120,.12)";
+  g.fillRect(X(o.min),4,X(5)-X(0)+1,H-B-4)});
+ g.strokeStyle="#33407a";g.fillStyle="#8f98b8";g.font="11px system-ui";g.textAlign="right";
+ [0,30,60,90].forEach(a=>{g.beginPath();g.moveTo(L,Y(a));g.lineTo(W-8,Y(a));g.stroke();g.fillText(a+"°",L-4,Y(a)+4)});
+ g.textAlign="center";for(let h=0;h<=24;h+=3){g.fillText(pad(h)+":00",X(h*60),H-6)}
+ g.lineWidth=3;
+ for(let i=1;i<=288;i++){const a=sm[i-1],b=sm[i];g.strokeStyle=visible(b.t,p)?"#4be0a0":"#ffd36a";
+  g.beginPath();g.moveTo(X(a.min),Y(a.m.alt));g.lineTo(X(b.min),Y(b.m.alt));g.stroke()}
+ const tm=+$("time").value;g.strokeStyle="#fff";g.lineWidth=1;g.beginPath();g.moveTo(X(tm),4);g.lineTo(X(tm),H-B);g.stroke();
+}
+function info(){
+ const ds=$("date").value,tm=+$("time").value,t=new Date(dayStart(ds).getTime()+tm*60000),m=moonPos(t),s=sunPos(t),ph=phase(t),p=PU();
+ $("tlabel").textContent=fmt(tm*60000)+" IST";
+ const dir=dirs[Math.round(m.az/22.5)%16];
+ $("now").innerHTML=`<div class="big">${phaseName(ph.ph)} · ${Math.round(ph.frac*100)}% lit</div>`+
+  (m.alt>0?`Moon is <b>${m.alt.toFixed(0)}°</b> high, toward <b>${dir}</b> (${m.az.toFixed(0)}°).`:`Moon is below the horizon.`)+
+  `<br>${s.alt<-6?"Night":s.alt<0?"Twilight":"Day"}. `+(visible(t,p)?`<span class="yes"><b>Visible now from: ${p.list.filter(b=>visible(t,{...b,night:p.night})).map(b=>esc(b.name)).join(", ")}.</b></span>`:`Not in any balcony view now.`);
+ const w=windows(ds,p);$("windows").innerHTML=`<b>${ds}:</b> <span class="${w.length?"yes":""}">${wtxt(w)}</span>`;
+ const dc=$("disc"),dg=dc.getContext("2d");dg.clearRect(0,0,64,64);drawMoon(dg,32,32,28,ph.frac,ph.ph);
+}
+function table(){
+ const p=PU(),ds=$("date").value;let h="<tr><th>Date</th><th>Moon</th><th>Visible from balcony</th></tr>";
+ for(let i=0;i<30;i++){const d=addDays(ds,i),ph=phase(new Date(dayStart(d).getTime()+20*3600e3));
+  h+=`<tr data-d="${d}" class="${i===0?"sel":""}"><td>${d}</td><td>${phaseName(ph.ph)} ${Math.round(ph.frac*100)}%</td><td class="${windows(d,p).length?"yes":""}">${wtxt(windows(d,p))}</td></tr>`}
+ $("tbl").innerHTML=h;
+ $("tbl").querySelectorAll("tr[data-d]").forEach(r=>r.onclick=()=>{$("date").value=r.dataset.d;all()});
+}
+function all(){info();drawSky();drawChart();table()}
+function quick(){info();drawSky();drawChart()}
+["date","face","hw","minalt","maxalt","nightonly"].forEach(id=>$(id).oninput=all);
+function setRot(v){v=((v%360)+360)%360;$("rot").value=Math.round(v);$("rotl").textContent=dirs[Math.round(v/22.5)%16]+" "+Math.round(v)+"°";quick()}
+$("rot").oninput=()=>setRot(+$("rot").value);
+$("rface").onclick=()=>setRot(+$("face").value);
+$("rnorth").onclick=()=>setRot(0);
+let drag=null;const sk=$("sky");sk.style.touchAction="none";sk.style.cursor="grab";
+const ang=ev=>{const b=sk.getBoundingClientRect();return Math.atan2(ev.clientX-(b.left+b.width/2),-(ev.clientY-(b.top+b.height/2)))*deg};
+sk.onpointerdown=ev=>{drag={a:ang(ev),r:+$("rot").value};sk.setPointerCapture(ev.pointerId);sk.style.cursor="grabbing"};
+sk.onpointermove=ev=>{if(drag)setRot(drag.r-(ang(ev)-drag.a))};
+sk.onpointerup=()=>{drag=null;sk.style.cursor="grab"};
+$("time").oninput=quick;
+$("prev").onclick=()=>{$("date").value=addDays($("date").value,-1);all()};
+$("next").onclick=()=>{$("date").value=addDays($("date").value,1);all()};
+$("today").onclick=()=>{setToday();all()};
+let timer=null;$("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Play";return}
+ $("play").textContent="⏸ Pause";timer=setInterval(()=>{let v=+$("time").value+10;if(v>1439)v=0;$("time").value=v;quick()},120)};
+function loadInputs(){const b=BAL[SEL];$("face").value=b.face;$("hw").value=b.hw;$("minalt").value=b.minalt;$("maxalt").value=b.maxalt??90;$("bname").value=b.name}
+function renderTabs(){const h=BAL.map((b,i)=>`<button data-i="${i}" style="${i===SEL?"border-color:var(--acc);color:var(--acc)":""}">${esc(b.name)}</button>`).join(" ");
+ ["tabs","tabs2"].forEach(id=>{$(id).innerHTML=h;$(id).querySelectorAll("button").forEach(bt=>bt.onclick=()=>selectB(+bt.dataset.i))})}
+function saveB(){try{P();localStorage.setItem("moonBalcony",JSON.stringify({bals:BAL,sel:SEL,night:$("nightonly").checked,rot:$("rot").value}))}catch(_){}}
+function selectB(i){P();SEL=i;loadInputs();renderTabs();setRot(BAL[SEL].face);saveB();all()}
+let savedRot=null;
+try{const v=JSON.parse(localStorage.getItem("moonBalcony")||"{}");
+ if(Array.isArray(v.bals)&&v.bals.length){BAL=v.bals.map((b,i)=>({name:String(b.name||"Balcony "+(i+1)),face:+b.face||0,hw:+b.hw||60,minalt:+b.minalt||0,maxalt:b.maxalt!=null?+b.maxalt:90}));SEL=Math.min(+v.sel||0,BAL.length-1)}
+ else if(v.face!=null){BAL=[{name:"Balcony 1",face:+v.face,hw:+v.hw||60,minalt:+v.minalt||0,maxalt:90}]}
+ if(v.night!=null)$("nightonly").checked=v.night;if(v.rot!=null)savedRot=+v.rot}catch(_){}
+loadInputs();renderTabs();
+$("badd").onclick=()=>{P();BAL.push({name:"Balcony "+(BAL.length+1),face:90,hw:60,minalt:10,maxalt:90});selectB(BAL.length-1)};
+$("bdel").onclick=()=>{if(BAL.length<2)return;BAL.splice(SEL,1);SEL=Math.min(SEL,BAL.length-1);loadInputs();renderTabs();saveB();all();if(queried)runQuery()};
+$("bname").addEventListener("input",()=>{BAL[SEL].name=$("bname").value||"Balcony "+(SEL+1);renderTabs();saveB();all();if(queried)runQuery()});
+["face","hw","minalt","maxalt","nightonly","rot"].forEach(id=>$(id).addEventListener("input",saveB));
+const tmin=v=>{const[h,m]=v.split(":").map(Number);return h*60+m};
+let queried=false;
+function runQuery(){
+ queried=true;const pu=PU(),n=Math.max(1,Math.min(365,+$("qdays").value||30)),a=tmin($("qa").value),b=tmin($("qb").value);
+ const ranges=a<=b?[[a,b]]:[[0,b],[a,1440]];let rows="",hit=0;
+ for(let i=0;i<n;i++){const d=addDays($("qstart").value,i),items=[];
+  pu.list.forEach(bl=>windows(d,{...bl,night:pu.night}).forEach(w=>ranges.forEach(rg=>{const lo=Math.max(w[0],rg[0]),hi=Math.min(w[1],rg[1]);if(hi>=lo)items.push({lo,hi,n:bl.name})})));
+  if(!items.length)continue;hit++;items.sort((x,y)=>x.lo-y.lo||x.hi-y.hi);
+  const out=[];items.forEach(it=>{const l=out[out.length-1];if(l&&it.lo<=l.hi+5){l.hi=Math.max(l.hi,it.hi);l.n.add(it.n)}else out.push({lo:it.lo,hi:it.hi,n:new Set([it.n])})});
+  const ph=phase(new Date(dayStart(d).getTime()+20*3600e3)),wd=new Date(dayStart(d).getTime()+12*3600e3).toLocaleDateString("en-GB",{weekday:"short",timeZone:"Asia/Kolkata"});
+  const mp=moonPos(new Date(dayStart(d).getTime()+out[0].lo*60000));
+  rows+=`<tr data-d="${d}"><td>${wd} ${d}</td><td class="yes">${out.map(x=>fmt(x.lo*60000)+"–"+fmt(x.hi*60000)+(pu.list.length>1?` <span class="sub">${[...x.n].map(esc).join(" + ")}</span>`:"")).join("<br>")}</td><td>${dirs[Math.round(mp.az/22.5)%16]}, ${mp.alt.toFixed(0)}° at start</td><td>${phaseName(ph.ph)} ${Math.round(ph.frac*100)}%</td></tr>`}
+ $("qsum").innerHTML=`<b class="${hit?"yes":""}">${hit} of ${n} days</b> you can see the moon between ${$("qa").value} and ${$("qb").value}${pu.list.length>1?" from at least one of your "+pu.list.length+" balconies":""}.`;
+ $("qtbl").innerHTML=hit?"<tr><th>Date</th><th>Visible</th><th>Where</th><th>Moon</th></tr>"+rows:"";
+ $("qtbl").querySelectorAll("tr[data-d]").forEach(r=>r.onclick=()=>{$("date").value=r.dataset.d;all();window.scrollTo({top:0,behavior:"smooth"})});
+}
+$("qgo").onclick=runQuery;
+["face","hw","minalt","maxalt","nightonly"].forEach(id=>$(id).addEventListener("input",()=>{if(queried)runQuery()}));
+if(savedRot!=null)$("rot").value=savedRot;
+setToday();$("qstart").value=$("date").value;all();setRot(+$("rot").value);
+</script></body></html>
